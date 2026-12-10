@@ -1,0 +1,38 @@
+name: Desktop-App bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'desktop/**', '.github/workflows/desktop.yml']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: build:win
+            name: Raummiete-Windows
+          - os: macos-latest
+            script: build:mac
+            name: Raummiete-Mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run ${{ matrix.script }}
+      - name: Mac-App packen (erhält Programmrechte)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/Raummiete-darwin-universal dist/Raummiete-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.os == 'macOS' && 'desktop/dist/Raummiete-Mac.zip' || 'desktop/dist/Raummiete-win32-x64' }}

@@ -20,9 +20,24 @@ Eine einzige Datei (`index.html`), kein Server und keine Installation nötig.
 - Online: in den Repository-Einstellungen unter *Pages* den Branch `main` (Ordner `/`) auswählen.
   Die App ist dann unter `https://<benutzer>.github.io/<repository>/` erreichbar.
 
+## Desktop-App (Windows/Mac)
+
+Im Ordner `desktop/` liegt eine eigenständige Desktop-App (Electron). Sie speichert alle Daten in **einer Datei**,
+standardmäßig `Dokumente/Raummiete/raummiete-daten.json`. Unter *Verwaltung → Einstellungen → Speicherort der Daten*
+lässt sich die Datei in einen gemeinsamen Ordner legen (Netzlaufwerk, Nextcloud, OneDrive) – dann arbeiten alle Rechner
+mit denselben Verträgen. Vor jedem Speichern wird eine Kopie `raummiete-daten.json.bak` angelegt.
+
+- **Fertige App herunterladen:** Reiter *Actions* → *Desktop-App bauen* → letzter Lauf → unter *Artifacts*
+  `Raummiete-Windows` bzw. `Raummiete-Mac`. Entpacken und `Raummiete.exe` (bzw. `Raummiete.app`) starten.
+- **Selbst bauen:** `cd desktop && npm ci && npm run build:win` (oder `build:mac`), Ergebnis in `desktop/dist/`.
+- **Zum Ausprobieren:** `cd desktop && npm ci && npm start`.
+
+Die App ist nicht digital signiert. Windows zeigt beim ersten Start „Der Computer wurde durch Windows geschützt“:
+*Weitere Informationen → Trotzdem ausführen*. Auf dem Mac: Rechtsklick auf die App → *Öffnen*.
+
 ## Wichtig zur Datenspeicherung
 
-Außerhalb von Claude werden die Verträge **nur im jeweiligen Browser** gespeichert (localStorage).
+Im Browser (außerhalb von Claude und ohne Desktop-App) werden die Verträge **nur im jeweiligen Browser** gespeichert (localStorage).
 Andere Rechner oder Browser sehen sie nicht, und die Nummern sind nur dort fortlaufend.
 Bitte regelmäßig unter *Verwaltung → Einstellungen → Datensicherung* eine Sicherung speichern.
 

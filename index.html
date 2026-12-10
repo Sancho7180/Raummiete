@@ -170,6 +170,13 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
     <div id="sFields"></div>
     <button class="pri" type="button" id="sSave" style="width:100%;margin-top:16px">Einstellungen speichern</button>
     <div id="sMsg"></div>
+    <div id="dkBox" hidden>
+      <h3 style="margin:24px 0 0;font-size:16px">Speicherort der Daten</h3>
+      <p class="note" style="margin:4px 0 0">Alle Verträge und Einstellungen liegen in einer Datei. Liegt sie in einem gemeinsamen Ordner (Netzlaufwerk, Nextcloud, OneDrive), arbeiten alle Rechner mit denselben Daten.</p>
+      <p style="margin:8px 0 0;font-size:14px;overflow-wrap:anywhere"><b>Aktuell:</b> <span id="dkPath">–</span></p>
+      <div class="tools" style="margin-top:10px"><button type="button" id="dkOpen">Vorhandene Datei öffnen …</button><button type="button" id="dkNew">Daten an neuen Ort verschieben …</button></div>
+      <div id="dkMsg"></div>
+    </div>
     <h3 style="margin:24px 0 0;font-size:16px">Datensicherung</h3>
     <p class="note" style="margin:4px 0 0">Alle Verträge als Datei sichern oder aus einer Sicherung einlesen. Vorhandene Verträge werden nicht überschrieben.</p>
     <div class="tools" style="margin-top:10px"><button type="button" id="bkSave">Sicherung speichern</button><label class="tog" style="margin:0;flex:1;min-height:44px;font-weight:600">Sicherung einlesen<input type="file" id="bkFile" accept=".json,application/json" style="min-height:0;border:0;padding:0;font-size:14px;margin-left:auto;width:auto"></label></div>
@@ -215,11 +222,33 @@ const LS='raummiete-vertraege';
 const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return {}}};
 const lsSet=o=>{try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
 const keyOf=c=>c.jahr+'-'+String(c.vnr).padStart(4,'0');
+/* Desktop-App: alle Daten in einer JSON-Datei an einem frei wählbaren Ort (z. B. Netzlaufwerk) */
+const DK=window.raumDesktop||null;
+let dkPath='';
+function dkApply(d){
+  if(d&&d.cfg)cfg={...DEF,...d.cfg};
+  contracts=Array.isArray(d?.contracts)?d.contracts:[];
+}
+async function dkRefresh(){
+  const r=await DK.read();dkPath=r.path||'';
+  if(r.error){$('banner').innerHTML=`<div class="msg err" style="margin:0 0 16px">Die Datendatei kann nicht gelesen werden (${esc(r.error)}). Pfad: ${esc(dkPath)}</div>`;throw new Error(r.error)}
+  if(r.data){dkApply(r.data);fillSettings();applyCfg()}
+  else await DK.write({version:1,cfg,contracts});
+  $('banner').innerHTML='';$('dkPath').textContent=dkPath;renderList();suggestNr();
+}
+async function dkMutate(fn){
+  const r=await DK.read();if(r.error)throw new Error(r.error);
+  const d=r.data||{version:1,cfg,contracts:[]};d.contracts=d.contracts||[];fn(d);
+  const w=await DK.write(d);if(w&&w.error)throw new Error(w.error);
+  dkApply(d);renderList();suggestNr();
+}
 async function saveContract(c){
+  if(DK)return dkMutate(d=>{d.contracts=d.contracts.filter(x=>keyOf(x)!==keyOf(c));d.contracts.push(c)});
   if(db)await db.doc('contracts/'+keyOf(c)).set(c);
   else{const o=lsGet();o.list=(o.list||[]).filter(x=>keyOf(x)!==keyOf(c));o.list.push(c);lsSet(o);contracts=o.list;renderList();suggestNr()}
 }
 async function delContract(c){
+  if(DK)return dkMutate(d=>{d.contracts=d.contracts.filter(x=>keyOf(x)!==keyOf(c))});
   if(db)await db.doc('contracts/'+keyOf(c)).delete();
   else{const o=lsGet();o.list=(o.list||[]).filter(x=>keyOf(x)!==keyOf(c));lsSet(o);contracts=o.list;renderList();suggestNr()}
 }
@@ -284,6 +313,7 @@ $('f').addEventListener('submit',async e=>{
   if(c.rooms.some(r=>r.p==null))err.push('Preis für jeden gewählten Raum');
   if(!c.vnr||!c.jahr)err.push('Vertrags-Nr. und Rechnungsjahr');
   if(err.length){$('fMsg').innerHTML=`<div class="msg err">Bitte noch angeben: ${esc(err.join(', '))}.</div>`;return}
+  if(DK){try{await dkRefresh()}catch(e){$('fMsg').innerHTML='<div class="msg err">Die Datendatei ist nicht erreichbar.</div>';return}}
   if(contracts.some(x=>String(x.jahr)===String(c.jahr)&&+x.vnr===c.vnr&&keyOf(x)!==editKey)){$('fMsg').innerHTML=`<div class="msg err">Die Nummer ${esc(c.vnr)}-${esc(c.jahr)} ist schon vergeben. Bitte eine andere Nummer eintragen.</div>`;return}
   const old=editKey&&contracts.find(x=>keyOf(x)===editKey);
   c.created=old?.created||Date.now();c.landlord=old?.landlord||Object.fromEntries(Object.entries(cfg).filter(([k])=>k[0]==='l'));
@@ -432,7 +462,7 @@ function showContract(c){if(c)showDoc(contractHTML(c),fname('Mietvertrag',c),`Ve
 $('mClose').onclick=()=>{$('modal').hidden=true};
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden)$('modal').hidden=true;else $('inv').hidden=true}});
-const loadLib=()=>window.html2pdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const loadLib=()=>window.html2pdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=DK?'html2pdf.bundle.min.js':'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 async function makePdf(html){
   await loadLib();
   const host=document.createElement('div');host.style.cssText='position:absolute;left:0;top:0;width:210mm;background:#fff;z-index:-1';
@@ -534,7 +564,7 @@ function applyCfg(){
 }
 $('sSave').onclick=async()=>{
   const n={...cfg};$('sFields').querySelectorAll('[data-s]').forEach(i=>n[i.dataset.s]=i.type==='number'?(+i.value||0):i.value.trim());
-  try{if(db)await db.doc('config/main').set(n);else{const o=lsGet();o.cfg=n;lsSet(o)}cfg=n;applyCfg();$('sMsg').innerHTML='<div class="msg good">Gespeichert.</div>'}
+  try{if(DK)await dkMutate(d=>{d.cfg=n});else if(db)await db.doc('config/main').set(n);else{const o=lsGet();o.cfg=n;lsSet(o)}cfg=n;applyCfg();$('sMsg').innerHTML='<div class="msg good">Gespeichert.</div>'}
   catch(err){$('sMsg').innerHTML='<div class="msg err">Speichern fehlgeschlagen.</div>'}
 };
 
@@ -585,6 +615,13 @@ fillSettings();applyCfg();route();renderList();
 (async()=>{
   const timer=setTimeout(()=>{if(!db){local=true;banner()}},10000);
   try{
+    if(DK){clearTimeout(timer);dl=browserDl;$('dkBox').hidden=false;$('hSub').textContent=cfg.lName+' · Desktop-App';
+      await dkRefresh();
+      const tick=async()=>{if(!$('inv').hidden||!$('modal').hidden)return;try{await dkRefresh()}catch(e){}};
+      setInterval(tick,20000);window.addEventListener('focus',tick);
+      $('dkOpen').onclick=async()=>{const p=await DK.chooseExisting();if(!p)return;try{await dkRefresh();$('dkMsg').innerHTML='<div class="msg good">Datei geöffnet.</div>'}catch(e){$('dkMsg').innerHTML='<div class="msg err">Datei konnte nicht gelesen werden.</div>'}};
+      $('dkNew').onclick=async()=>{const p=await DK.chooseNew({version:1,cfg,contracts});if(!p)return;try{await dkRefresh();$('dkMsg').innerHTML='<div class="msg good">Daten wurden an den neuen Ort gespeichert.</div>'}catch(e){$('dkMsg').innerHTML='<div class="msg err">Speichern am neuen Ort fehlgeschlagen.</div>'}};
+      return}
     if(!window.claude?.use){clearTimeout(timer);local=true;standalone=true;dl=browserDl;banner();return}
     const [d,w]=await Promise.all([claude.use('db'),claude.use('downloads')]);
     dl=w||null;clearTimeout(timer);

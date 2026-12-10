@@ -1,0 +1,20 @@
+{
+  "name": "raummiete",
+  "productName": "Raummiete",
+  "version": "1.0.0",
+  "description": "Mietverträge und Rechnungen für Gemeinderäume",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-app": "node prepare.js",
+    "start": "npm run prepare-app && electron .",
+    "build:win": "npm run prepare-app && electron-packager . Raummiete --platform=win32 --arch=x64 --out=dist --overwrite --asar --ignore=^/dist",
+    "build:mac": "npm run prepare-app && electron-packager . Raummiete --platform=darwin --arch=universal --out=dist --overwrite --asar --ignore=^/dist"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "electron": "44.11.5",
+    "html2pdf.js": "0.10.1"
+  }
+}
