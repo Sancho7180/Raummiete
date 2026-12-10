@@ -14,10 +14,8 @@ jobs:
         include:
           - os: windows-latest
             script: build:win
-            name: Raummiete-Windows
           - os: macos-latest
             script: build:mac
-            name: Raummiete-Mac
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -29,10 +27,26 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run ${{ matrix.script }}
-      - name: Mac-App packen (erhält Programmrechte)
+      - name: Mac-Apps ad-hoc signieren und packen
         if: runner.os == 'macOS'
-        run: ditto -c -k --keepParent dist/Raummiete-darwin-universal dist/Raummiete-Mac.zip
+        run: |
+          for a in arm64 x64; do
+            codesign --force --deep --sign - "dist/Raummiete-darwin-$a/Raummiete.app"
+          done
+          ditto -c -k --keepParent dist/Raummiete-darwin-arm64/Raummiete.app dist/Raummiete-Mac-AppleChip.zip
+          ditto -c -k --keepParent dist/Raummiete-darwin-x64/Raummiete.app dist/Raummiete-Mac-Intel.zip
       - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
         with:
-          name: ${{ matrix.name }}
-          path: ${{ runner.os == 'macOS' && 'desktop/dist/Raummiete-Mac.zip' || 'desktop/dist/Raummiete-win32-x64' }}
+          name: Raummiete-Windows
+          path: desktop/dist/Raummiete-win32-x64
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: Raummiete-Mac-AppleChip
+          path: desktop/dist/Raummiete-Mac-AppleChip.zip
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: Raummiete-Mac-Intel
+          path: desktop/dist/Raummiete-Mac-Intel.zip

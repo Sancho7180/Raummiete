@@ -28,12 +28,12 @@ lässt sich die Datei in einen gemeinsamen Ordner legen (Netzlaufwerk, Nextcloud
 mit denselben Verträgen. Vor jedem Speichern wird eine Kopie `raummiete-daten.json.bak` angelegt.
 
 - **Fertige App herunterladen:** Reiter *Actions* → *Desktop-App bauen* → letzter Lauf → unter *Artifacts*
-  `Raummiete-Windows` bzw. `Raummiete-Mac`. Entpacken und `Raummiete.exe` (bzw. `Raummiete.app`) starten.
+  `Raummiete-Windows`, `Raummiete-Mac-AppleChip` (M1–M4) oder `Raummiete-Mac-Intel`. Entpacken und `Raummiete.exe` bzw. `Raummiete.app` starten.
 - **Selbst bauen:** `cd desktop && npm ci && npm run build:win` (oder `build:mac`), Ergebnis in `desktop/dist/`.
 - **Zum Ausprobieren:** `cd desktop && npm ci && npm start`.
 
 Die App ist nicht digital signiert. Windows zeigt beim ersten Start „Der Computer wurde durch Windows geschützt“:
-*Weitere Informationen → Trotzdem ausführen*. Auf dem Mac: Rechtsklick auf die App → *Öffnen*.
+*Weitere Informationen → Trotzdem ausführen*. Auf dem Mac: App in den Ordner *Programme* ziehen, einmal öffnen, dann *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen*.
 
 ## Wichtig zur Datenspeicherung
 
