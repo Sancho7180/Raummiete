@@ -100,7 +100,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 <header class="band"><div class="wrap">
   <h1>Mietverträge</h1>
   <p id="hSub">Gemeinderäume – intern</p>
-  <nav><a href="#neu" id="navN">Neuer Vertrag</a><a href="#verwaltung" id="navV">Verwaltung</a></nav>
+  <nav><a href="#neu" id="navN">Neuer Vertrag</a><a href="#verwaltung" id="navV">Verwaltung</a><button type="button" id="inst" hidden style="margin-left:auto;align-self:center;background:#fff;color:var(--red);border-color:#fff;font-weight:700">Als App installieren</button></nav>
 </div></header>
 
 <main class="band"><div class="wrap">
@@ -564,6 +564,16 @@ $('bkFile').addEventListener('change',async e=>{
   }catch(err){$('bkMsg').innerHTML='<div class="msg err">Die Datei ist keine gültige Sicherung.</div>'}
   e.target.value='';
 });
+
+/* ---------- Als Desktop-App installieren ---------- */
+(async()=>{
+  try{
+    const d=await window.claude?.use?.('desktop');const ins=d?.install;if(!ins)return;
+    const st=await ins.state();
+    if(st==='available'){$('inst').hidden=false;$('inst').onclick=async()=>{try{await ins.request();const n=await ins.state();if(n==='installed'){$('inst').textContent='Als App öffnen';$('inst').onclick=()=>ins.open?.()}}catch(e){}}}
+    else if(st==='installed'&&ins.open){$('inst').hidden=false;$('inst').textContent='Als App öffnen';$('inst').onclick=()=>ins.open()}
+  }catch(e){}
+})();
 
 /* ---------- Start ---------- */
 buildRooms();
