@@ -438,7 +438,7 @@ function contractHTML(c){
   h+=`<h1>Mietvertrag <span style="font-size:11pt;font-weight:400">&nbsp; Nr. ${nr} &nbsp; Rechn. Jahr ${jahr}</span></h1>`;
   h+=`<p>zwischen der ${esc(V.lName)} (Vermieter)</p><p>und</p><p>Name: <b>${esc(c.name)}</b>${c.adr?', '+esc(c.adr):''} (Mieter)</p><br>`;
   h+=`<p>1. Für die Vermietung von Gemeinderäumen gelten die im Anhang zum Mietvertrag festgelegten Nutzungsbedingungen, die ich als Mieter hiermit ausdrücklich anerkenne.</p>`;
-  h+=`<p>2. Es wird dem Mieter ${esc(c.rooms.length?c.rooms.map(r=>r.n).join(' und '):'die vereinbarten Räume')} am ${esc(deDate(c.date))} in der Zeit von ${dot(c.start)} Uhr bis ${dot(c.end)} Uhr für ca. ${esc(c.persons||'…')} Personen vermietet.${c.purpose?' Nutzungszweck: '+esc(c.purpose)+'.':''} Die Räume müssen besenrein geräumt sein.</p>`;
+  h+=`<p>2. Es wird dem Mieter ${esc(c.rooms.length?c.rooms.map(r=>r.n).join(' und '):'die vereinbarten Räume')} am ${esc(deDate(c.date))} in der Zeit von ${dot(c.start)} Uhr bis ${dot(c.end)} Uhr für ca. ${esc(c.persons||'…')} Personen vermietet.${c.purpose?' Nutzungszweck: '+esc(c.purpose)+'.':''} Die Räume müssen aufgeräumt und besenrein hinterlassen werden.</p>`;
   h+='<p>3. Die Mietkosten betragen:</p>';
   rows.forEach((x,i)=>h+=L('abcdefgh'[i]+') '+esc(x[0]),esc(eur(+x[1]||0))));
   h+=L('Summe:',esc(eur(sum)),true);
