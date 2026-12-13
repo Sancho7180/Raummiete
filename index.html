@@ -442,9 +442,10 @@ function contractHTML(c){
   h+='<p>3. Die Mietkosten betragen:</p>';
   rows.forEach((x,i)=>h+=L('abcdefgh'[i]+') '+esc(x[0]),esc(eur(+x[1]||0))));
   h+=L('Summe:',esc(eur(sum)),true);
-  if(+c.kaut>0){h+=L('Zusätzlich Kaution'+(c.schl?' (Schlüsselchip-Nr. '+esc(c.schl)+')':'')+', zurück nach ordnungsgemäßer Rückgabe von Räumen und Schlüsseln:',esc(eur(+c.kaut)),0,1);if(c.kbez)h+='<p style="margin-left:14px">Die Kaution wurde bezahlt und hinterlegt.</p>'}
+  if(+c.kaut>0){h+=L('Zusätzlich Kaution, zurück nach ordnungsgemäßer Rückgabe von Räumen und Schlüsseln:',esc(eur(+c.kaut)),0,1);if(c.kbez)h+='<p style="margin-left:14px">Die Kaution wurde bezahlt und hinterlegt.</p>'}
+  const chipNr=c.schl?' (Schlüsselchip-Nr. '+esc(c.schl)+')':'';
+  if(chipF>0)h+=L('Wird der Schlüsselchip'+chipNr+' nicht zurückgegeben, wird pauschal berechnet:',esc(eur(chipF)),0,1);
   else if(c.schl)h+=`<p style="margin-left:14px">Schlüsselchip-Nr. ${esc(c.schl)}</p>`;
-  if(chipF>0)h+=L('Wird der Schlüsselchip nicht zurückgegeben, wird pauschal berechnet:',esc(eur(chipF)));
   h+=`<p style="margin-top:14px">Die Zahlung erfolgt per Überweisung auf das Konto der ${esc(V.lName)} bei der ${esc(V.lBank)}, <b>IBAN ${esc(V.lIban)}</b>, Vermerk: Vermietung, Name, Datum, RE Nr. ${nr}-${jahr}.</p>`;
   h+=`<p style="margin-top:30px">${esc(V.lCity)}, den ${new Date(c.created||Date.now()).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}</p><div class="sig"><div>Für den Vermieter (Unterschrift)</div><div>Für den Mieter (Unterschrift)</div></div>`;
   h+='<div class="ft">Seite 1 von 2</div></div><div class="pg an"><p><b><u>Anlage zum Mietvertrag</u></b></p><p style="margin-bottom:14px"><b>Nutzungsbedingungen über die Überlassung von Gemeinderäumen</b></p>';
