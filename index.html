@@ -430,10 +430,10 @@ function contractHTML(c){
   const V={...cfg,...(c.landlord||{})};
   const rich=t=>esc(t).split('**').map((x,i)=>i%2?'<b>'+x+'</b>':x).join('');
   const rows=lines(c),sum=total(c),nr=esc(c.vnr),jahr=esc(c.jahr);
-  const L=(l,v,b)=>`<div class="l${b?' b':''}"><span>${l}</span><span>${v}</span></div>`;
+  const L=(l,v,b,e)=>`<div class="l${b?' b':''}${e?' e':''}"><span>${l}</span><span>${v}</span></div>`;
   const dot=s=>esc(String(s||'…').replace(':','.'));
   const chipF=c.chipFee??(+cfg.chip||0);
-  let h=`<div class="ct"><style>.ct{font:10.5pt/1.4 Arial,Helvetica,sans-serif;color:#000;background:#fff}.ct .pg{box-sizing:border-box;width:210mm;height:296mm;padding:18mm 20mm;position:relative;overflow:hidden}.ct .ft{position:absolute;bottom:9mm;left:0;right:0;text-align:center;font-size:9pt}.ct p{margin:0 0 8px}.ct .l{display:flex;justify-content:space-between;gap:20px;margin:3px 0 3px 14px}.ct .l span:first-child{flex:1}.ct .l span:last-child{flex:none;white-space:nowrap}.ct .b{font-weight:700;margin-left:0}.ct h1{font-size:17pt;margin:18px 0 12px;line-height:1.2;color:#000}.ct .an p{font-size:10pt;margin:0 0 6px}.ct .sig{display:flex;justify-content:space-between;margin-top:50px}.ct .sig div{width:45%;border-top:1px solid #000;padding-top:3px;font-size:9pt}</style><div class="pg">`;
+  let h=`<div class="ct"><style>.ct{font:10.5pt/1.4 Arial,Helvetica,sans-serif;color:#000;background:#fff}.ct .pg{box-sizing:border-box;width:210mm;height:296mm;padding:18mm 20mm;position:relative;overflow:hidden}.ct .ft{position:absolute;bottom:9mm;left:0;right:0;text-align:center;font-size:9pt}.ct p{margin:0 0 8px}.ct .l{display:flex;justify-content:space-between;gap:20px;margin:3px 0 3px 14px}.ct .l span:first-child{flex:1}.ct .l span:last-child{flex:none;white-space:nowrap}.ct .b{font-weight:700;margin-left:0}.ct .e{align-items:flex-end}.ct h1{font-size:17pt;margin:18px 0 12px;line-height:1.2;color:#000}.ct .an p{font-size:10pt;margin:0 0 6px}.ct .sig{display:flex;justify-content:space-between;margin-top:50px}.ct .sig div{width:45%;border-top:1px solid #000;padding-top:3px;font-size:9pt}</style><div class="pg">`;
   h+=`<p style="margin:0">Gemeindebüro der<br><b>${esc(V.lName)}</b><br>${esc(V.lAddr)}<br>Tel.: ${esc(V.lTel)}${V.lFax?', Fax: '+esc(V.lFax):''}, ${esc(V.lMail)}<br>${esc(V.lTax)}</p>`;
   h+=`<h1>Mietvertrag <span style="font-size:11pt;font-weight:400">&nbsp; Nr. ${nr} &nbsp; Rechn. Jahr ${jahr}</span></h1>`;
   h+=`<p>zwischen der ${esc(V.lName)} (Vermieter)</p><p>und</p><p>Name: <b>${esc(c.name)}</b>${c.adr?', '+esc(c.adr):''} (Mieter)</p><br>`;
@@ -442,7 +442,7 @@ function contractHTML(c){
   h+='<p>3. Die Mietkosten betragen:</p>';
   rows.forEach((x,i)=>h+=L('abcdefgh'[i]+') '+esc(x[0]),esc(eur(+x[1]||0))));
   h+=L('Summe:',esc(eur(sum)),true);
-  if(+c.kaut>0){h+=L('Zusätzlich Kaution'+(c.schl?' (Schlüsselchip-Nr. '+esc(c.schl)+')':'')+', zurück nach ordnungsgemäßer Rückgabe von Räumen und Schlüsseln:',esc(eur(+c.kaut)));if(c.kbez)h+='<p style="margin-left:14px">Die Kaution wurde bezahlt und hinterlegt.</p>'}
+  if(+c.kaut>0){h+=L('Zusätzlich Kaution'+(c.schl?' (Schlüsselchip-Nr. '+esc(c.schl)+')':'')+', zurück nach ordnungsgemäßer Rückgabe von Räumen und Schlüsseln:',esc(eur(+c.kaut)),0,1);if(c.kbez)h+='<p style="margin-left:14px">Die Kaution wurde bezahlt und hinterlegt.</p>'}
   else if(c.schl)h+=`<p style="margin-left:14px">Schlüsselchip-Nr. ${esc(c.schl)}</p>`;
   if(chipF>0)h+=L('Wird der Schlüsselchip nicht zurückgegeben, wird pauschal berechnet:',esc(eur(chipF)));
   h+=`<p style="margin-top:14px">Die Zahlung erfolgt per Überweisung auf das Konto der ${esc(V.lName)} bei der ${esc(V.lBank)}, <b>IBAN ${esc(V.lIban)}</b>, Vermerk: Vermietung, Name, Datum, RE Nr. ${nr}-${jahr}.</p>`;
