@@ -42,3 +42,7 @@ Andere Rechner oder Browser sehen sie nicht, und die Nummern sind nur dort fortl
 Bitte regelmäßig unter *Verwaltung → Einstellungen → Datensicherung* eine Sicherung speichern.
 
 Die PDF-Erstellung lädt die Bibliothek html2pdf.js (0.10.1) von cdnjs.cloudflare.com und braucht dafür Internet.
+
+### Vertragsordner (Desktop-App)
+
+Für jeden Vertrag legt die Desktop-App neben der Datendatei einen eigenen Ordner an, z. B. `Verträge/2026-0001 Erika Muster`. „PDF im Vertragsordner speichern“ legt Mietvertrag, Rechnung und Kassenbeleg dort ab; ein erneutes Speichern überschreibt die Datei mit dem aktuellen Stand.

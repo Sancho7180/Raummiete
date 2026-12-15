@@ -69,6 +69,57 @@ ipcMain.handle('data:chooseNew', async (e, current) => {
   return r.filePath;
 });
 
+// ---------- Vertragsordner ----------
+// Für jeden Vertrag ein Ordner neben der Datendatei: <Ordner der Daten>/Verträge/2026-0001 Name
+const docsRoot = () => path.join(path.dirname(dataPath()), 'Verträge');
+const safe = (s, max) => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[. ]+|[. ]+$/g, '').slice(0, max);
+
+function contractDir(info) {
+  const key = String(info && info.key || '');
+  if (!/^\d{4}-\d{1,8}$/.test(key)) throw new Error('ungültige Vertragsnummer');
+  const root = docsRoot();
+  fs.mkdirSync(root, { recursive: true });
+  // Vorhandenen Ordner dieses Vertrags weiterverwenden, auch wenn der Name geändert wurde
+  const found = fs.readdirSync(root, { withFileTypes: true })
+    .find(d => d.isDirectory() && (d.name === key || d.name.startsWith(key + ' ')));
+  const dir = path.join(root, found ? found.name : (key + ' ' + safe(info.name, 60)).trim());
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+ipcMain.handle('doc:folder', (_e, info) => {
+  try { return { path: contractDir(info) }; } catch (e) { return { error: e.code || e.message }; }
+});
+
+ipcMain.handle('doc:save', (_e, info) => {
+  try {
+    const dir = contractDir(info);
+    let file = safe(path.basename(String(info.file || 'Dokument.pdf')), 120);
+    if (!file.toLowerCase().endsWith('.pdf')) file += '.pdf';
+    const bytes = info.bytes;
+    if (!(bytes instanceof Uint8Array) || bytes.length > 50 * 1024 * 1024) throw new Error('ungültige Datei');
+    const target = path.join(dir, file);
+    const tmp = target + '.' + process.pid + '.tmp';
+    fs.writeFileSync(tmp, Buffer.from(bytes));
+    fs.renameSync(tmp, target);
+    return { path: target };
+  } catch (e) {
+    return { error: e.code || e.message };
+  }
+});
+
+ipcMain.handle('doc:show', (_e, p) => {
+  const root = path.resolve(docsRoot()) + path.sep;
+  const target = path.resolve(String(p || ''));
+  if (target.startsWith(root) && fs.existsSync(target)) shell.showItemInFolder(target);
+});
+
+ipcMain.handle('doc:openRoot', () => {
+  const root = docsRoot();
+  fs.mkdirSync(root, { recursive: true });
+  return shell.openPath(root);
+});
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1100, height: 900, minWidth: 380,
