@@ -335,8 +335,8 @@ function renderList(){
   const q=$('q').value.trim().toLowerCase();
   const L=[...contracts].sort((a,b)=>(b.jahr-a.jahr)||(b.vnr-a.vnr)).filter(c=>!q||[c.name,c.vnr+'-'+c.jahr,deDate(c.date),c.rooms.map(r=>r.n).join(' '),c.schl].join(' ').toLowerCase().includes(q));
   $('list').innerHTML=L.length?L.map(c=>{const k=esc(keyOf(c));return `<div class="it"><b class="n">${esc(c.vnr)}-${esc(String(c.jahr).slice(2))}</b>
-    <div><b>${esc(c.name)}</b> · ${esc(deDate(c.date))}, ${esc(c.start)}–${esc(c.end)} Uhr<div class="note">${esc(c.rooms.map(r=>r.n).join(', ')||'–')} · ${esc(eur(total(c)))}${c.kaut?' · Kaution '+esc(eur(c.kaut)):''}${c.schl?' · Chip '+esc(c.schl):''}${c.inv?' · <b>Rechnung vom '+esc(deDate(c.inv.date))+': '+esc(eur(invSum(c)))+', zu zahlen '+esc(eur(invPay(c)))+'</b>':''}</div></div>
-    <div class="acts">${c.kaut?`<label class="pk"><input type="checkbox" data-paid="${k}" ${c.kbez?'checked':''}> Kaution bezahlt</label>`:''}<button data-open="${k}">Vertrag</button><button data-edit="${k}">Bearbeiten</button><button data-inv="${k}">Rechnung erzeugen</button><button data-del="${k}" aria-label="Vertrag löschen">Löschen</button></div></div>`}).join(''):
+    <div><b>${esc(c.name)}</b> · ${esc(deDate(c.date))}, ${esc(c.start)}–${esc(c.end)} Uhr<div class="note">${esc(c.rooms.map(r=>r.n).join(', ')||'–')} · ${esc(eur(total(c)))}${c.kaut?' · Kaution '+esc(eur(c.kaut)):''}${c.schl?' · Chip '+esc(c.schl):''}${c.kaut&&isKret(c)?' · Kaution zurückgezahlt'+(c.kretDate?' am '+esc(deDate(c.kretDate)):''):''}${c.inv?' · <b>Rechnung vom '+esc(deDate(c.inv.date))+': '+esc(eur(invSum(c)))+', zu zahlen '+esc(eur(invPay(c)))+'</b>':''}</div></div>
+    <div class="acts">${c.kaut?`<label class="pk"><input type="checkbox" data-paid="${k}" ${c.kbez?'checked':''}> Kaution bezahlt</label><label class="pk"><input type="checkbox" data-ret="${k}" ${isKret(c)?'checked':''}> Kaution zurückgezahlt</label>`:''}<button data-open="${k}">Vertrag</button><button data-edit="${k}">Bearbeiten</button><button data-inv="${k}">Rechnung erzeugen</button>${c.kaut&&isKret(c)?`<button data-beleg="${k}">Kassenbeleg</button>`:''}<button data-del="${k}" aria-label="Vertrag löschen">Löschen</button></div></div>`}).join(''):
     `<div class="empty">${contracts.length?'Kein Treffer.':'Noch keine Verträge erstellt.'}</div>`;
 }
 $('q').addEventListener('input',renderList);
@@ -358,15 +358,16 @@ const yOf=c=>String(c.date||'').slice(0,4)||String(c.jahr);
 const roomSum=c=>c.rooms.reduce((s,r)=>s+(+r.p||0),0);
 const mitSum=c=>c.mit?+c.mitB||0:0;
 const reinSum=c=>c.rein?+c.reinB||0:0;
+const isKret=c=>!!(c.kret??c.inv?.kret);
 function overview(){
   const ys=[...new Set([String(new Date().getFullYear()),...contracts.map(yOf)])].sort().reverse();
   const cy=$('yr').value||ys[0];
   $('yr').innerHTML=ys.map(y=>`<option${y===cy?' selected':''}>${esc(y)}</option>`).join('');
   const C=contracts.filter(c=>yOf(c)===cy);
   const sum=f=>C.reduce((s,c)=>s+f(c),0);
-  const kOpen=C.filter(c=>+c.kaut&&!c.kbez),kPaid=C.filter(c=>+c.kaut&&c.kbez);
+  const kOpen=C.filter(c=>+c.kaut&&!c.kbez),kPaid=C.filter(c=>+c.kaut&&c.kbez&&!isKret(c)),kRet=C.filter(c=>+c.kaut&&isKret(c));
   $('kpis').innerHTML=`<div><b>${C.length}</b>Verträge ${esc(cy)}</div><div><b>${esc(eur(sum(total)))}</b>Mieteinnahmen gesamt</div><div><b>${esc(eur(sum(roomSum)))}</b>davon Raummiete</div><div><b>${esc(eur(sum(mitSum)))}</b>davon Mitarbeiterpauschale</div><div><b>${esc(eur(sum(reinSum)))}</b>davon Reinigungspauschale</div>`+
-    `<div><b>${esc(eur(sum(invSum)))}</b>Rechnungsbeträge (${C.filter(c=>c.inv).length} Rechnungen)</div><div><b>${esc(eur(sum(invPay)))}</b>davon zu zahlen (nach Kaution)</div><div><b>${esc(eur(sum(invExtra)))}</b>Nachberechnungen (Schäden, Schlüssel)</div><div class="ok"><b>${esc(eur(kPaid.reduce((s,c)=>s+(+c.kaut),0)))}</b>Kautionen hinterlegt (${kPaid.length})</div><div><b>${esc(eur(kOpen.reduce((s,c)=>s+(+c.kaut),0)))}</b>Kautionen offen (${kOpen.length})</div>`;
+    `<div><b>${esc(eur(sum(invSum)))}</b>Rechnungsbeträge (${C.filter(c=>c.inv).length} Rechnungen)</div><div><b>${esc(eur(sum(invPay)))}</b>davon zu zahlen (nach Kaution)</div><div><b>${esc(eur(sum(invExtra)))}</b>Nachberechnungen (Schäden, Schlüssel)</div><div class="ok"><b>${esc(eur(kPaid.reduce((s,c)=>s+(+c.kaut),0)))}</b>Kautionen hinterlegt (${kPaid.length})</div><div><b>${esc(eur(kOpen.reduce((s,c)=>s+(+c.kaut),0)))}</b>Kautionen offen (${kOpen.length})</div><div><b>${esc(eur(kRet.reduce((s,c)=>s+(+c.kaut),0)))}</b>Kautionen zurückgezahlt (${kRet.length})</div>`;
   const M=MON.map((n,i)=>{const L=C.filter(c=>+String(c.date).slice(5,7)===i+1);return [n,L.length,L.reduce((s,c)=>s+roomSum(c),0),L.reduce((s,c)=>s+mitSum(c),0),L.reduce((s,c)=>s+total(c),0),L.reduce((s,c)=>s+reinSum(c),0),L.reduce((s,c)=>s+invSum(c),0)]});
   const mx=Math.max(1,...M.map(m=>m[4]));
   $('tMon').innerHTML='<thead><tr><th>Monat</th><th>Verträge</th><th>Raummiete</th><th>Mitarbeiter</th><th>Reinigung</th><th>Summe</th><th>Rechnungsbetrag</th><th class="bar"></th></tr></thead><tbody>'+
@@ -383,8 +384,8 @@ $('csv').onclick=async()=>{
   const {cy,C}=overview();
   if(!dl){$('csvMsg').innerHTML='<div class="msg err">Speichern ist in dieser Ansicht nicht verfügbar.</div>';return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>String((+v||0).toFixed(2)).replace('.',',');
-  const rows=[['Nr','Jahr','Datum','Von','Bis','Mieter','Anschrift','Räume','Raummiete','Mitarbeiterpauschale','Reinigungspauschale','Summe','Nachberechnung','Rechnung vom','Rechnungsbetrag','Zu zahlen','Kaution','Kaution bezahlt','Kaution zurück','Schlüsselchip','Zweck']]
-    .concat([...C].sort((a,b)=>String(a.date).localeCompare(b.date)).map(c=>[c.vnr,c.jahr,deDate(c.date),c.start,c.end,c.name,c.adr,c.rooms.map(r=>r.n+' '+n(r.p)).join(' / '),n(roomSum(c)),n(mitSum(c)),n(reinSum(c)),n(total(c)),n(invExtra(c)),c.inv?deDate(c.inv.date):'',c.inv?n(invSum(c)):'',c.inv?n(invPay(c)):'',n(c.kaut),c.kaut?(c.kbez?'ja':'nein'):'',c.inv&&c.kaut?(c.inv.kret?'ja':'nein'):'',c.schl,c.purpose]));
+  const rows=[['Nr','Jahr','Datum','Von','Bis','Mieter','Anschrift','Räume','Raummiete','Mitarbeiterpauschale','Reinigungspauschale','Summe','Nachberechnung','Rechnung vom','Rechnungsbetrag','Zu zahlen','Kaution','Kaution bezahlt','Kaution zurück','Zurückgezahlt am','Schlüsselchip','Zweck']]
+    .concat([...C].sort((a,b)=>String(a.date).localeCompare(b.date)).map(c=>[c.vnr,c.jahr,deDate(c.date),c.start,c.end,c.name,c.adr,c.rooms.map(r=>r.n+' '+n(r.p)).join(' / '),n(roomSum(c)),n(mitSum(c)),n(reinSum(c)),n(total(c)),n(invExtra(c)),c.inv?deDate(c.inv.date):'',c.inv?n(invSum(c)):'',c.inv?n(invPay(c)):'',n(c.kaut),c.kaut?(c.kbez?'ja':'nein'):'',c.kaut?(isKret(c)?'ja':'nein'):'',c.kret&&c.kretDate?deDate(c.kretDate):'',c.schl,c.purpose]));
   const csv='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   try{await dl.save({filename:`Kostenuebersicht_${cy}.csv`,data:csv});$('csvMsg').innerHTML='<div class="msg good">CSV gespeichert.</div>'}
   catch(err){$('csvMsg').innerHTML=`<div class="msg err">${err?.code==='declined'?'Speichern abgebrochen.':'CSV konnte nicht gespeichert werden.'}</div>`}
@@ -401,12 +402,17 @@ window.addEventListener('hashchange',route);
 $('list').addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
   if(o)showContract(contracts.find(c=>keyOf(c)===o.dataset.open));
+  const bl=e.target.closest('[data-beleg]');if(bl)showBeleg(contracts.find(c=>keyOf(c)===bl.dataset.beleg));
   const iv=e.target.closest('[data-inv]');if(iv)openInv(contracts.find(c=>keyOf(c)===iv.dataset.inv));
   const ed=e.target.closest('[data-edit]');if(ed)startEdit(contracts.find(c=>keyOf(c)===ed.dataset.edit));
   if(d){const k=d.dataset.del;if(armed!==k){armed=k;d.textContent='Wirklich löschen?';setTimeout(()=>{if(armed===k){armed=null;renderList()}},4000);return}
     armed=null;try{await delContract(contracts.find(c=>keyOf(c)===k))}catch(err){d.textContent='Fehler'}}
 });
 $('list').addEventListener('change',async e=>{
+  const rk=e.target.dataset.ret;
+  if(rk){const c=contracts.find(x=>keyOf(x)===rk);if(!c)return;const on=e.target.checked;
+    const n={...c,kret:on,kretDate:on?(c.kretDate||today()):null};if(c.inv)n.inv={...c.inv,kret:on};
+    try{await saveContract(n);if(on)showBeleg(n)}catch(err){e.target.checked=!on}return}
   const k=e.target.dataset.paid;if(!k)return;const c=contracts.find(x=>keyOf(x)===k);if(!c)return;
   try{await saveContract({...c,kbez:e.target.checked})}catch(err){e.target.checked=!e.target.checked}
 });
@@ -511,7 +517,7 @@ function openInv(c){
   $('invT').textContent=(c.inv?'Rechnung ändern':'Rechnung erzeugen')+` – Vertrag ${c.vnr}-${c.jahr}`;
   $('invSub').textContent=`${c.name} · ${deDate(c.date)}, ${c.start}–${c.end} Uhr · ${c.rooms.map(r=>r.n).join(', ')}`;
   $('iDate').value=v.date||today();$('iZiel').value=v.ziel??14;
-  $('iKret').checked=!!v.kret;$('iChip').checked=v.chipRet??true;
+  $('iKret').checked=isKret(c);$('iChip').checked=v.chipRet??true;
   $('iKretL').hidden=!+c.kaut;$('iKretV').textContent=eur(+c.kaut||0);
   $('iChipV').textContent='sonst '+eur(+(c.chipFee??cfg.chip)||0);
   $('iDmg').innerHTML=[0,1,2].map(i=>`<div class="dmg"><input id="iD${i}" placeholder="Schaden / Reparatur ${i+1}" aria-label="Beschreibung ${i+1}" value="${esc(v.dmg?.[i]?.d||'')}"><input id="iP${i}" type="number" min="0" step="0.01" placeholder="€" aria-label="Betrag ${i+1}" value="${esc(v.dmg?.[i]?.p??'')}"></div>`).join('');
@@ -525,7 +531,7 @@ $('invF').addEventListener('submit',async e=>{
   const v=readInv();
   if(!v.date){$('iMsg').innerHTML='<div class="msg err">Bitte ein Rechnungsdatum angeben.</div>';return}
   if(v.dmg.some(d=>d.d&&d.p==='')){$('iMsg').innerHTML='<div class="msg err">Bitte zu jedem Schaden einen Betrag eintragen.</div>';return}
-  const c={...invC,inv:v};
+  const c={...invC,inv:v,kret:v.kret,kretDate:v.kret?(invC.kretDate||today()):null};
   try{await saveContract(c);$('inv').hidden=true;showDoc(invoiceHTML(c),fname('Rechnung',c),`Rechnung ${c.vnr}-${c.jahr}`)}
   catch(err){$('iMsg').innerHTML='<div class="msg err">Rechnung konnte nicht gespeichert werden.</div>'}
 });
@@ -550,6 +556,31 @@ function invoiceHTML(c){
   h+=`<div class="ft"><span>${esc(V.lName)}</span><span>${esc(V.lBank)} · IBAN ${esc(V.lIban)}</span></div></div></div>`;
   return h;
 }
+
+/* ---------- Kassenbeleg Kautionsrückzahlung ---------- */
+function inWords(x){
+  const E=['','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'],Z=['','','zwanzig','dreißig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig'];
+  const u100=n=>n<20?E[n]:(n%10?E[n%10]+'und':'')+Z[Math.floor(n/10)];
+  const u1000=n=>(n>=100?E[Math.floor(n/100)]+'hundert':'')+u100(n%100);
+  const w=n=>n===0?'null':(n>=1000?(n<2000?'ein':u1000(Math.floor(n/1000)))+'tausend':'')+u1000(n%1000);
+  const eu=Math.floor(x+1e-9),ct=Math.round((x-eu)*100);
+  let t=w(eu);t=t.charAt(0).toUpperCase()+t.slice(1)+' Euro';
+  return ct?t+' und '+w(ct)+' Cent':t;
+}
+function belegHTML(c){
+  const V={...cfg,...(c.landlord||{})},nr=esc(c.vnr)+'-'+esc(c.jahr),d=c.kretDate||today(),amt=esc(eur(+c.kaut||0));
+  const row=(l,v)=>`<tr><td class="k">${l}</td><td>${v}</td></tr>`;
+  let h=`<div class="ct"><style>.ct{font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#000;background:#fff}.ct .pg{box-sizing:border-box;width:210mm;height:296mm;padding:16mm 20mm;position:relative;overflow:hidden}.ct .bx{border:1.5px solid #000;padding:7mm 8mm}.ct h1{font-size:17pt;margin:0;color:#000}.ct .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6mm}.ct .top .r{text-align:right;font-size:9.5pt}.ct table{width:100%;border-collapse:collapse}.ct td{padding:6px 4px;border-bottom:1px solid #bbb;vertical-align:top;text-align:left;color:#000;font-size:10.5pt;white-space:normal}.ct td.k{width:42mm;font-weight:700}.ct .amt{font-size:16pt;font-weight:700}.ct .sig{display:flex;gap:8mm;margin-top:16mm}.ct .sig div{flex:1;border-top:1px solid #000;padding-top:3px;font-size:9pt}.ct .cut{margin-top:10mm;border-top:1px dashed #888;font-size:8pt;color:#666;text-align:center;padding-top:2px}</style><div class="pg"><div class="bx">`;
+  h+=`<div class="top"><div><h1>Auszahlungsbeleg Kasse</h1><div>Rückzahlung Kaution</div></div><div class="r"><b>${esc(V.lName)}</b><br>Gemeindebüro<br>${esc(V.lAddr)}</div></div>`;
+  h+='<table>'+row('Beleg-Nr.','K '+nr)+row('Datum',esc(V.lCity)+', '+esc(deDate(d)))+row('Betrag',`<span class="amt">${amt}</span>`)+row('Betrag in Worten',esc(inWords(+c.kaut||0)))+
+    row('Empfänger',`${esc(c.name)}${c.adr?'<br>'+esc(c.adr):''}`)+
+    row('Verwendungszweck',`Rückzahlung der Kaution zum Mietvertrag Nr. ${nr}<br>Vermietung am ${esc(deDate(c.date))}, ${esc(c.start)}–${esc(c.end)} Uhr, ${esc(c.rooms.map(r=>r.n).join(', ')||'–')}${c.schl?'<br>Schlüsselchip-Nr. '+esc(c.schl):''}`)+
+    row('Buchung','Ausgabe aus der Barkasse · Kaution (durchlaufender Posten)')+'</table>';
+  h+=`<div class="sig"><div>Ort, Datum</div><div>Betrag erhalten (Unterschrift Empfänger)</div></div><div class="sig"><div>Ausgezahlt durch (Kasse)</div><div>Sachlich richtig / angewiesen</div></div>`;
+  h+=`</div><div class="cut">Beleg zur Kasse nehmen</div></div></div>`;
+  return h;
+}
+function showBeleg(c){if(c)showDoc(belegHTML(c),fname('Kassenbeleg_Kaution',c),`Kassenbeleg ${c.vnr}-${c.jahr}`)}
 
 /* ---------- Einstellungen ---------- */
 const SF=[['h','Pauschalen und Kaution'],['mit','Pauschalmiete Mitarbeiter (€)','number'],['rein','Pauschalreinigung (€)','number'],['kaut','Kaution (€, Vorgabe)','number'],['chip','Schlüsselchip nicht zurückgegeben (€)','number'],
