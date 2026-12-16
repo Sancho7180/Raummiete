@@ -592,7 +592,9 @@ function showBeleg(c){if(c)showDoc(belegHTML(c),fname('Kassenbeleg_Kaution',c),`
 /* ---------- Einstellungen ---------- */
 const SF=[['h','Pauschalen und Kaution'],['mit','Pauschalmiete Mitarbeiter (€)','number'],['rein','Pauschalreinigung (€)','number'],['kaut','Kaution (€, Vorgabe)','number'],['chip','Schlüsselchip nicht zurückgegeben (€)','number'],
   ['h','Vermieter (für den Vertrag)'],['lName','Name'],['lAddr','Anschrift'],['lCity','Ort für Datum'],['lTel','Telefon'],['lFax','Fax'],['lMail','E-Mail'],['lTax','Finanzamt / Steuer-Nr.'],['lBank','Bank'],['lIban','IBAN']];
-function fillSettings(){
+let sDirty=false;
+function fillSettings(force){
+  if(sDirty&&!force)return;sDirty=false;
   $('sFields').innerHTML=SF.map(([k,l,t])=>k==='h'?`<h3 style="margin:18px 0 0;font-size:16px">${l}</h3>`:
     `<label for="s_${k}">${esc(l)}</label><input id="s_${k}" data-s="${k}" type="${t||'text'}"${t?' min="0" step="1"':''} value="${esc(cfg[k]??'')}">`).join('');
 }
@@ -601,9 +603,10 @@ function applyCfg(){
   $('mitV').textContent=eur(+cfg.mit||0);$('reinV').textContent=eur(+cfg.rein||0);
   calc();
 }
+$('sFields').addEventListener('input',()=>{sDirty=true;$('sMsg').innerHTML=''});
 $('sSave').onclick=async()=>{
   const n={...cfg};$('sFields').querySelectorAll('[data-s]').forEach(i=>n[i.dataset.s]=i.type==='number'?(+i.value||0):i.value.trim());
-  try{if(DK)await dkMutate(d=>{d.cfg=n});else if(db)await db.doc('config/main').set(n);else{const o=lsGet();o.cfg=n;lsSet(o)}cfg=n;applyCfg();$('sMsg').innerHTML='<div class="msg good">Gespeichert.</div>'}
+  try{if(DK)await dkMutate(d=>{d.cfg=n});else if(db)await db.doc('config/main').set(n);else{const o=lsGet();o.cfg=n;lsSet(o)}cfg=n;sDirty=false;fillSettings();applyCfg();$('sMsg').innerHTML='<div class="msg good">Gespeichert.</div>'}
   catch(err){$('sMsg').innerHTML='<div class="msg err">Speichern fehlgeschlagen.</div>'}
 };
 
