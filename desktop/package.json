@@ -8,8 +8,8 @@
   "scripts": {
     "prepare-app": "node prepare.js",
     "start": "npm run prepare-app && electron .",
-    "build:win": "npm run prepare-app && electron-packager . Raummiete --platform=win32 --arch=x64 --out=dist --overwrite --asar --ignore=^/dist",
-    "build:mac": "npm run prepare-app && electron-packager . Raummiete --platform=darwin --arch=arm64 --out=dist --overwrite --asar --ignore=^/dist && electron-packager . Raummiete --platform=darwin --arch=x64 --out=dist --overwrite --asar --ignore=^/dist"
+    "build:win": "npm run prepare-app && electron-packager . Raummiete --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=icon --ignore=^/dist",
+    "build:mac": "npm run prepare-app && electron-packager . Raummiete --platform=darwin --arch=arm64 --out=dist --overwrite --asar --icon=icon --ignore=^/dist && electron-packager . Raummiete --platform=darwin --arch=x64 --out=dist --overwrite --asar --icon=icon --ignore=^/dist"
   },
   "dependencies": {},
   "devDependencies": {

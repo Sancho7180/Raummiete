@@ -124,6 +124,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1100, height: 900, minWidth: 380,
     title: 'Raummiete',
+    icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
